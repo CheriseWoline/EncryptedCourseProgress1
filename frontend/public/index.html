@@ -2,341 +2,1409 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>ZAMA • FHEVM — Partner Tariff Gate</title>
+  <title>Encrypted Learning Path • Zama FHEVM</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="color-scheme" content="dark" />
+
+  <!-- Required for Relayer SDK (WASM/Workers) -->
   <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin" />
   <meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp" />
+
   <style>
-    :root{ --bg:#0b0f1a; --bg2:#090e18; --ink:#eaf1ff; --muted:#b6c4e3; --card:#0f1728; --br:#1a2540; --glow:rgba(56,189,248,.18); --accent:#2f66ff; --accent-2:#2553e6; --ok:#7ef29a; --bad:#ff8b8b; }
-    *{box-sizing:border-box} html,body{height:100%}
-    body{ margin:0; color:var(--ink);
-      background: radial-gradient(60% 40% at 50% -10%, #0f1a33 0%, transparent 70%), linear-gradient(180deg, var(--bg2) 0%, var(--bg) 100%);
-      font:15px/1.55 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial;}
-    .wrap{max-width:1180px; margin:30px auto; padding:0 18px; display:grid; gap:18px; grid-template-columns: 1.1fr .9fr}
-    .spacer{flex:1} .pill{padding:6px 10px; border:1px solid var(--br); border-radius:10px; background:linear-gradient(to bottom, rgba(255,255,255,.03), transparent 30%), linear-gradient(150deg, #182033, #060a16); color:#cfe0ff; font-weight:800; white-space:nowrap}
-    .title{font-size:22px; font-weight:900}
-    .card{border:1px solid var(--br); border-radius:16px; background:radial-gradient(circle at top center, var(--glow) 0, rgba(15,23,42,.96) 36%, #020617 70%); box-shadow:0 1px 0 rgba(15,23,42,.9), 0 28px 60px rgba(0,0,0,.8), 0 0 36px var(--glow);}    
-    .card .hd{padding:14px 16px; border-bottom:1px solid var(--br); display:flex; align-items:center; gap:10px}
-    .card .bd{padding:14px 16px;}
-    .grid{display:grid; gap:12px} .grid.cols-2{grid-template-columns:1fr 1fr}
-    label{font-size:12px; color:#9db1e8; text-transform:uppercase; letter-spacing:.06em; font-weight:800; display:block; margin-bottom:6px}
-    input{width:100%; padding:12px; border-radius:12px; border:1px solid var(--br); background:#0b1220; color:var(--ink); font-weight:800; outline:none}
-    .btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding:10px 14px; border-radius:12px; border:1px solid rgba(31,41,55,.9); color:var(--ink); font-weight:900; cursor:pointer; background:linear-gradient(to bottom, rgba(255,255,255,.06), transparent 32%), linear-gradient(145deg, #1f2933, #020617); box-shadow:0 0 0 1px rgba(15,23,42,.9), 0 14px 30px rgba(0,0,0,.7), 0 0 26px var(--glow);}    
-    .btn:hover{transform:translateY(-1px); box-shadow:0 0 0 1px rgba(15,23,42,1), 0 18px 40px rgba(0,0,0,.85), 0 0 30px rgba(56,189,248,.35)}
-    .btn[disabled]{opacity:.55; cursor:not-allowed} .btn.primary{background:linear-gradient(180deg, var(--accent) 0%, var(--accent-2) 100%); box-shadow:0 14px 40px rgba(47,102,255,.28), inset 0 0 0 1px rgba(255,255,255,.05)}
-    .kv{display:grid; grid-template-columns:140px 1fr; gap:8px; align-items:center}
-    .mono{font-family:ui-monospace, Menlo, Consolas, 'Courier New', monospace} .muted{color:var(--muted)} .ok{color:var(--ok)} .bad{color:var(--bad)}
-    .sep{height:1px; background:var(--br); margin:8px 0} .footer{grid-column:1/-1; text-align:center; color:#9db1e8; opacity:.85; padding:8px}
-    .row-actions{display:flex; gap:10px; flex-wrap:wrap}
-    .result-box{padding:10px 12px; border:1px solid var(--br); border-radius:12px; background:linear-gradient(to bottom, rgba(255,255,255,.03), transparent 32%), linear-gradient(145deg, #132035, #020617);}    
-    .tag{display:inline-block; padding:2px 8px; border-radius:10px; border:1px solid var(--br); background:#0b1424; color:#cfe0ff; font-size:12px; font-weight:800}
-    .row-split{display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center} .small{font-size:12px}
+    :root {
+      --bg-page: #fdfaf3;
+      --ink: #1f2933;
+      --muted: #6b7280;
+      --panel: #ffffff;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --accent: #0f766e;
+      --accent-soft: #ecfdf5;
+      --accent-alt: #f97316;
+      --accent-alt-soft: #fff7ed;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --radius-lg: 10px;
+      --radius-md: 7px;
+      --shadow-soft: 0 10px 30px rgba(15,23,42,0.08);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+    }
+
+    body {
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 20px auto 32px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* HEADER */
+    .topbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-line1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-line2 {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .field-chip {
+      background: var(--panel);
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .field-chip span.mono {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    /* BUTTONS */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .btn {
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--panel);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .btn:hover:not([disabled]) {
+      background: #f9fafb;
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(15,23,42,0.08);
+    }
+
+    .btn-primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover:not([disabled]) {
+      background: #115e59;
+      box-shadow: 0 4px 10px rgba(15,118,110,0.35);
+    }
+
+    .btn-ghost {
+      border-style: dashed;
+      border-color: var(--border-strong);
+      background: transparent;
+    }
+
+    .btn-small {
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+
+    .btn[disabled] {
+      opacity: .6;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .mono { font-family: var(--mono); }
+
+    /* MAIN LAYOUT */
+    .layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    @media (max-width: 880px) {
+      .layout {
+        grid-template-columns: minmax(0,1fr);
+      }
+    }
+
+    /* SIDEBAR: module path */
+    .sidebar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 12px 10px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 220px;
+    }
+
+    .sidebar-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .module-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .module-item {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr);
+      gap: 8px;
+      align-items: flex-start;
+      padding: 6px 6px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .module-item:hover {
+      background: #f9fafb;
+      border-color: var(--border);
+    }
+
+    .module-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .module-index {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      background: #f9fafb;
+    }
+
+    .module-item.active .module-index {
+      border-color: var(--accent);
+      background: var(--panel);
+      color: var(--accent);
+    }
+
+    .module-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .module-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .module-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .module-status {
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #cbd5f5;
+    }
+    .status-dot.ready { background: #10b981; }
+    .status-dot.locked { background: #9ca3af; }
+    .status-dot.done { background: #0ea5e9; }
+
+    .sidebar-note {
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 6px;
+    }
+
+    /* MAIN PANELS */
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .block {
+      background: var(--panel);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-soft);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .block-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .block-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .block-tag {
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--muted);
+    }
+
+    .block-tag.ok {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #166534;
+    }
+
+    .block-tag.warn {
+      border-color: #eab308;
+      background: #fefce8;
+      color: #854d0e;
+    }
+
+    .block-tag.err {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .flex-1 { flex: 1 1 0; }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 1px 5px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .input-shell {
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      padding: 6px 8px;
+      background: #f9fafb;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .input-shell input {
+      border: none;
+      outline: none;
+      background: transparent;
+      width: 100%;
+      font-size: 14px;
+      font-family: inherit;
+      padding: 2px 0;
+      color: var(--ink);
+    }
+
+    .input-shell input::placeholder {
+      color: #9ca3af;
+    }
+
+    .input-unit {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .helper {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* RESULT GRID */
+    .grid-two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 720px) {
+      .grid-two {
+        grid-template-columns: minmax(0,1fr);
+      }
+    }
+
+    .result-box {
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border);
+      padding: 8px 9px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: #f9fafb;
+    }
+
+    .result-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .result-value {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .result-value.positive {
+      color: #166534;
+    }
+
+    .result-value.negative {
+      color: var(--danger);
+    }
+
+    .small-note {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .text-danger {
+      color: var(--danger);
+    }
+    .text-muted {
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <section class="card">
-      <div class="hd">
-        <div class="title">Partner Tariff Gate</div>
-        <span class="pill">ZAMA · FHEVM</span>
-        <span class="spacer"></span>
-        <span class="pill" id="net-pill">Network: —</span>
-        <button class="btn" id="btn-connect">Connect</button>
+  <div class="app">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-line1">Encrypted Learning Path</div>
+        <div class="brand-line2">Private module completion • Zama FHEVM + Relayer SDK</div>
       </div>
-      <div class="bd grid">
-        <div class="card">
-          <div class="hd"><b>Eligibility · Encrypted user input</b></div>
-          <div class="bd grid">
-            <div class="result-box" id="decisionBox">Decision: <span class="tag">n/a</span></div>
+      <div class="status-row">
+        <div class="field-chip">
+          Network: <span id="netLabel" class="mono">—</span>
+        </div>
+        <div class="field-chip">
+          Contract: <span id="contractLabel" class="mono">—</span>
+        </div>
+        <div class="field-chip">
+          You: <span id="accountLabel" class="mono">not connected</span>
+        </div>
+        <button id="connectBtn" class="btn btn-primary">Connect wallet</button>
+      </div>
+    </header>
 
-            <div class="grid cols-2">
-              <div><label>Plan ID</label><input id="planId" type="number" min="1" value="1" /></div>
-              <div></div>
-              <div><label>KYC level (u8)</label><input id="kyc" type="number" min="0" max="255" value="3" /></div>
-              <div><label>Tenure days (u16)</label><input id="tenure" type="number" min="0" max="65535" value="45" /></div>
-              <div><label>Trade volume (u32)</label><input id="volume" type="number" min="0" max="4294967295" value="1500" /></div>
-              <div style="display:flex;align-items:flex-end;justify-content:flex-end">
-                <button class="btn primary" id="btn-eval">Encrypt &amp; Evaluate</button>
-              </div>
-            </div>
+    <div class="layout">
+      <!-- SIDEBAR: course modules -->
+      <aside class="sidebar">
+        <div class="sidebar-title">Course modules</div>
+        <ol id="moduleList" class="module-list">
+          <!-- Filled by JS -->
+        </ol>
+        <div class="sidebar-note">
+          The contract only sees encrypted scores and pass flags. This sidebar is
+          a local view of your path; unlocking is derived from your decrypted results.
+        </div>
+      </aside>
 
+      <!-- MAIN -->
+      <main class="main">
+        <!-- BLOCK 1: submit attempt -->
+        <section class="block">
+          <div class="block-header">
             <div>
-              <label>Handle</label>
-              <div class="row-split">
-                <input id="handleOut" class="mono small" readonly placeholder="—" />
-                <button class="btn" id="btn-copy">Copy</button>
+              <div class="block-title">1. Submit encrypted module attempt</div>
+              <div class="block-sub">
+                Choose a module and send an encrypted score. The contract evaluates pass/fail fully under FHE.
               </div>
             </div>
+            <span id="moduleMetaTag" class="block-tag">module: n/a</span>
+          </div>
 
-            <div class="row-actions">
-              <button class="btn" id="btn-make-public">Make my decision public</button>
-              <button class="btn" id="btn-public-decrypt">Decrypt (public)</button>
-              <button class="btn" id="btn-user-decrypt">Decrypt (signed)</button>
+          <div class="row">
+            <div class="field-group flex-1">
+              <div class="field-label">
+                Active module
+              </div>
+              <div class="input-shell">
+                <select id="moduleSelect" style="border:none;outline:none;background:transparent;width:100%;font-size:14px;font-family:inherit;">
+                  <!-- options from JS -->
+                </select>
+              </div>
+            </div>
+            <div class="field-group" style="width:160px;">
+              <div class="field-label">
+                Score
+                <span class="badge">uint16 • encrypted</span>
+              </div>
+              <div class="input-shell">
+                <input id="scoreInput" type="number" min="0" max="65535" placeholder="e.g. 82" />
+                <span class="input-unit">points</span>
+              </div>
+            </div>
+            <button id="submitAttemptBtn" class="btn btn-primary">Encrypt &amp; submit</button>
+          </div>
+
+          <div id="submitStatus" class="helper"></div>
+        </section>
+
+        <!-- BLOCK 2: private result -->
+        <section class="block">
+          <div class="block-header">
+            <div>
+              <div class="block-title">2. Inspect your encrypted result</div>
+              <div class="block-sub">
+                Decrypt your own score and pass flag with EIP-712 signing. The cleartext never touches the contract.
+              </div>
+            </div>
+            <span id="decryptTag" class="block-tag warn">private decrypt: HTTPS recommended</span>
+          </div>
+
+          <div class="row">
+            <button id="decryptPrivateBtn" class="btn btn-ghost btn-small">
+              Decrypt for me (signed)
+            </button>
+            <div class="helper" id="decryptHint">
+              The app uses userDecrypt from the Relayer SDK with a short-lived keypair.
             </div>
           </div>
-        </div>
 
-        <div class="card">
-          <div class="hd"><b>Admin · Set encrypted policy</b> <span class="pill" id="isOwnerPill" style="margin-left:8px">owner: —</span></div>
-          <div class="bd grid cols-2">
-            <div><label>Plan ID</label><input id="p-plan" type="number" min="1" value="1" /></div>
-            <div><label>minKycLevel (u8)</label><input id="p-kyc" type="number" min="0" max="255" value="2" /></div>
-            <div><label>minTenureDays (u16)</label><input id="p-tenure" type="number" min="0" max="65535" value="30" /></div>
-            <div><label>minTradeVolumeUsd (u32)</label><input id="p-volume" type="number" min="0" max="4294967295" value="1000" /></div>
-            <div><label>minPassRules (u8)</label><input id="p-pass" type="number" min="1" max="3" value="2" /></div>
-            <div style="display:flex;align-items:flex-end"><button class="btn" id="btn-set-policy">Set encrypted policy</button></div>
+          <div class="grid-two">
+            <div class="result-box">
+              <div class="result-label">Last decrypted score</div>
+              <div id="resultScore" class="result-value">—</div>
+              <div class="helper" id="resultScoreHandle">Handle: —</div>
+            </div>
+            <div class="result-box">
+              <div class="result-label">Last decrypted pass flag</div>
+              <div id="resultPass" class="result-value">—</div>
+              <div class="helper" id="resultPassHandle">Handle: —</div>
+            </div>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <aside class="card">
-      <div class="hd"><b>Contract</b></div>
-      <div class="bd grid">
-        <div class="kv"><div class="muted">Address:</div><div class="mono" id="caddr">—</div></div>
-        <div class="kv"><div class="muted">Owner:</div><div class="mono" id="cowner">—</div></div>
-        <div class="kv"><div class="muted">Relayer:</div><div id="relayerState">not ready</div></div>
-        <div class="sep"></div>
-        <div class="kv"><div class="muted">Your account:</div><div class="mono" id="acc">—</div></div>
-        <div class="kv"><div class="muted">Eligibility handle:</div><div class="mono" id="lastHandle">—</div></div>
-      </div>
-    </aside>
+          <div class="small-note">
+            <span>“Passed” is stored as an encrypted boolean on-chain.</span>
+            <span id="localUnlockNote"></span>
+          </div>
+        </section>
 
-    <div class="footer">ZAMA FHEVM · Partner Tariff Gate — Single-file demo (Sepolia)</div>
+        <!-- Admin – configure modules -->
+        <section class="block" id="adminBlock">
+          <div class="block-header">
+            <div>
+              <div class="block-title">Admin · Configure modules</div>
+              <div class="block-sub">
+                Owner-only: set encrypted passing scores for each module ID.
+              </div>
+            </div>
+            <span class="block-tag" id="adminOwnerTag">role: unknown</span>
+          </div>
+
+          <div class="row">
+            <div class="field-group flex-1">
+              <div class="field-label">Module ID</div>
+              <div class="input-shell">
+                <input id="adminModuleId" type="number" min="1" value="1" />
+              </div>
+            </div>
+            <div class="field-group flex-1">
+              <div class="field-label">Prerequisite module ID</div>
+              <div class="input-shell">
+                <input id="adminPrereqId" type="number" min="0" value="0" />
+              </div>
+            </div>
+            <div class="field-group flex-1">
+              <div class="field-label">
+                Passing score
+                <span class="badge">uint16 · encrypted</span>
+              </div>
+              <div class="input-shell">
+                <input id="adminPassingScore" type="number" min="0" max="65535" placeholder="e.g. 60" />
+                <span class="input-unit">points</span>
+              </div>
+            </div>
+            <button id="adminSetModuleBtn" class="btn btn-small">
+              Encrypt &amp; create / update
+            </button>
+          </div>
+
+          <div id="adminStatus" class="helper"></div>
+        </section>
+      </main>
+    </div>
   </div>
 
+  <!-- Ethers + Relayer SDK -->
   <script type="module">
-    // ===== Net & endpoints =====
-    const CONTRACT_ADDRESS = '0x7F658EDaddFC0dfb8a68021dD8855d1B34a36CC3';
-    const CHAIN_ID_HEX = '0xaa36a7';
+    import { BrowserProvider, Contract } from "https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm";
+    import { initSDK, createInstance, SepoliaConfig, generateKeypair } from "https://cdn.zama.org/relayer-sdk-js/0.3.0-5/relayer-sdk-js.js";
 
-    // Try to use local reverse-proxy if available, else direct Zama endpoints
-    const ORIGIN = window.location.origin;
-    const HAS_LOCAL_PROXY = ORIGIN.includes('localhost:3443') || ORIGIN.includes('127.0.0.1:3443');
-    const RELAYER_URL = HAS_LOCAL_PROXY ? `${ORIGIN}/relayer` : 'https://relayer.testnet.zama.org';
-    const GATEWAY_URL = HAS_LOCAL_PROXY ? `${ORIGIN}/gateway` : 'https://gateway.testnet.zama.org';
-
-    const $ = (q)=>document.querySelector(q);
-    const btnConnect=$('#btn-connect'), netPill=$('#net-pill'), isOwnerPill=$('#isOwnerPill');
-    const caddrEl=$('#caddr'), cownerEl=$('#cowner'), accEl=$('#acc'), relayerStateEl=$('#relayerState');
-    const planIdEl=$('#planId'), kycEl=$('#kyc'), tenureEl=$('#tenure'), volumeEl=$('#volume'), btnEval=$('#btn-eval');
-    const decisionBox=$('#decisionBox'), handleOut=$('#handleOut'), btnCopy=$('#btn-copy');
-    const btnMakePublic=$('#btn-make-public'), btnPublicDecrypt=$('#btn-public-decrypt'), btnUserDecrypt=$('#btn-user-decrypt');
-    const pPlanEl=$('#p-plan'), pKycEl=$('#p-kyc'), pTenureEl=$('#p-tenure'), pVolEl=$('#p-volume'), pPassEl=$('#p-pass'), btnSetPolicy=$('#btn-set-policy');
-    const lastHandleEl=$('#lastHandle');
-
-    const [{ BrowserProvider, Contract }, relayerSdk] = await Promise.all([
-      import('https://cdn.jsdelivr.net/npm/ethers@6.15.0/+esm'),
-      import('https://cdn.zama.org/relayer-sdk-js/0.3.0-5/relayer-sdk-js.js')
-    ]);
-    const { initSDK, createInstance, SepoliaConfig, generateKeypair } = relayerSdk;
     await initSDK();
 
-    const IS_HTTPS = location.protocol === 'https:';
-    if(!IS_HTTPS){ relayerStateEl.innerHTML = '<span class="bad">not https (signed decrypt disabled)</span>'; btnUserDecrypt.disabled = true; }
+    /* ---------- CONFIG ---------- */
+    const CONTRACT_ADDRESS = "0x040Bdf8c95d5EaAEecAF23c8A2e625f218c73c79";
+    const CHAIN_ID_HEX = "0xaa36a7"; // Ethereum Sepolia
 
+    const ORIGIN = window.location.origin;
+    const HAS_LOCAL_PROXY = ORIGIN.includes("localhost:3443") || ORIGIN.includes("127.0.0.1:3443");
+    const RELAYER_URL = HAS_LOCAL_PROXY ? `${ORIGIN}/relayer` : "https://relayer.testnet.zama.org";
+    const GATEWAY_URL = HAS_LOCAL_PROXY ? `${ORIGIN}/gateway` : "https://gateway.testnet.zama.org";
+
+    const IS_HTTPS = location.protocol === "https:";
+
+    // ABI for EncryptedCourseProgress
     const ABI = [
-      { inputs:[], stateMutability:'view', type:'function', name:'owner', outputs:[{type:'address'}] },
-      { inputs:[{name:'planId',type:'uint256'}], stateMutability:'view', type:'function', name:'hasPolicy', outputs:[{type:'bool'}] },
-      { inputs:[{name:'planId',type:'uint256'},{name:'kycLevelExt',type:'bytes32'},{name:'tenureDaysExt',type:'bytes32'},{name:'volumeUsdExt',type:'bytes32'},{name:'proof',type:'bytes'}], name:'evaluateEligibilityEncrypted', outputs:[{type:'bytes32'}], stateMutability:'nonpayable', type:'function' },
-      { inputs:[{name:'planId',type:'uint256'},{name:'minKycLevelExt',type:'bytes32'},{name:'minTenureDaysExt',type:'bytes32'},{name:'minTradeVolumeUsdExt',type:'bytes32'},{name:'minPassRulesExt',type:'bytes32'},{name:'proof',type:'bytes'}], name:'setPolicyEncrypted', outputs:[], stateMutability:'nonpayable', type:'function' },
-      { inputs:[{name:'planId',type:'uint256'}], name:'getMyEligibilityHandle', outputs:[{type:'bytes32'}], stateMutability:'view', type:'function' },
-      { inputs:[{name:'planId',type:'uint256'}], name:'makeMyEligibilityPublic', outputs:[], stateMutability:'nonpayable', type:'function' }
+      { type:"function", name:"owner", stateMutability:"view", inputs:[], outputs:[{type:"address"}] },
+      { type:"function", name:"transferOwnership", stateMutability:"nonpayable", inputs:[{name:"newOwner", type:"address"}], outputs:[] },
+
+      { type:"function", name:"createModule", stateMutability:"nonpayable", inputs:[
+          {name:"moduleId", type:"uint256"},
+          {name:"prerequisiteModuleId", type:"uint256"},
+          {name:"encPassingScore", type:"bytes32"},
+          {name:"proof", type:"bytes"}
+        ], outputs:[] },
+
+      { type:"function", name:"updateModule", stateMutability:"nonpayable", inputs:[
+          {name:"moduleId", type:"uint256"},
+          {name:"newPrerequisiteModuleId", type:"uint256"},
+          {name:"encPassingScore", type:"bytes32"},
+          {name:"proof", type:"bytes"}
+        ], outputs:[] },
+
+      { type:"function", name:"getModuleMeta", stateMutability:"view", inputs:[
+          {name:"moduleId", type:"uint256"}
+        ], outputs:[
+          {type:"bool"},
+          {type:"uint256"}
+        ] },
+
+      { type:"function", name:"submitModuleAttempt", stateMutability:"nonpayable", inputs:[
+          {name:"moduleId", type:"uint256"},
+          {name:"encScore", type:"bytes32"},
+          {name:"proof", type:"bytes"}
+        ], outputs:[] },
+
+      { type:"function", name:"enablePublicCertificate", stateMutability:"nonpayable", inputs:[
+          {name:"moduleId", type:"uint256"}
+        ], outputs:[] },
+
+      { type:"function", name:"getMyModuleHandles", stateMutability:"view", inputs:[
+          {name:"moduleId", type:"uint256"}
+        ], outputs:[
+          {type:"bytes32"},
+          {type:"bytes32"},
+          {type:"bool"}
+        ] },
+
+      { type:"function", name:"getModulePassHandlePublic", stateMutability:"view", inputs:[
+          {name:"learner", type:"address"},
+          {name:"moduleId", type:"uint256"}
+        ], outputs:[
+          {type:"bytes32"},
+          {type:"bool"}
+        ] },
+
+      { type:"function", name:"getModulePolicyHandle", stateMutability:"view", inputs:[
+          {name:"moduleId", type:"uint256"}
+        ], outputs:[
+          {type:"bytes32"}
+        ] }
     ];
 
-    let provider=null, signer=null, contract=null, relayer=null;
-    let currentAccount=null, ownerAddr=null;
+    // A simple frontend-only course map (names only, contract cares only about IDs)
+    const COURSE_MODULES = [
+      { id: 1, name: "Module 1 · FHE basics", desc: "Warm-up quiz on encrypted computation." },
+      { id: 2, name: "Module 2 · Encrypted scores", desc: "Scoring logic and comparison under FHE." },
+      { id: 3, name: "Module 3 · Access control", desc: "ACL, user decrypt and public flags." },
+      { id: 4, name: "Module 4 · Capstone", desc: "Final assignment and certificate." }
+    ];
 
-    const tag=(t,ok)=>`<span class="tag ${ok?'ok':'bad'}">${t}</span>`;
-    const setDecision=(txt,ok=null)=>{
-      if(ok===true) decisionBox.innerHTML=`Decision: ${tag('ELIGIBLE',true)} <span class="muted small">(${txt})</span>`;
-      else if(ok===false) decisionBox.innerHTML=`Decision: ${tag('NOT ELIGIBLE',false)} <span class="muted small">(${txt})</span>`;
-      else decisionBox.innerHTML='Decision: <span class="tag">n/a</span>';
+    /* ---------- DOM ---------- */
+    const $ = (id) => document.getElementById(id);
+
+    const netLabelEl        = $("netLabel");
+    const contractLabelEl   = $("contractLabel");
+    const accountLabelEl    = $("accountLabel");
+    const connectBtn        = $("connectBtn");
+
+    const moduleListEl      = $("moduleList");
+    const moduleSelectEl    = $("moduleSelect");
+    const moduleMetaTagEl   = $("moduleMetaTag");
+
+    const scoreInputEl      = $("scoreInput");
+    const submitAttemptBtn  = $("submitAttemptBtn");
+    const submitStatusEl    = $("submitStatus");
+
+    const decryptPrivateBtn = $("decryptPrivateBtn");
+    const decryptTagEl      = $("decryptTag");
+    const resultScoreEl     = $("resultScore");
+    const resultScoreHandleEl = $("resultScoreHandle");
+    const resultPassEl      = $("resultPass");
+    const resultPassHandleEl = $("resultPassHandle");
+    const localUnlockNoteEl = $("localUnlockNote");
+
+    const adminOwnerTagEl     = $("adminOwnerTag");
+    const adminModuleIdEl     = $("adminModuleId");
+    const adminPrereqIdEl     = $("adminPrereqId");
+    const adminPassingScoreEl = $("adminPassingScore");
+    const adminSetModuleBtn   = $("adminSetModuleBtn");
+    const adminStatusEl       = $("adminStatus");
+
+    contractLabelEl.textContent = shortAddress(CONTRACT_ADDRESS);
+
+    /* ---------- STATE ---------- */
+    const state = {
+      provider: null,
+      signer: null,
+      contract: null,
+      relayer: null,
+      userAddress: null,
+      owner: null,
+      activeModuleId: COURSE_MODULES[0].id,
+      passedModules: new Set() // purely local, updated when decrypted
     };
-    const short=(a)=>a?a.slice(0,6)+'…'+a.slice(-4):'—';
 
-    async function ensureSepolia(){
-      const id = await window.ethereum.request({ method:'eth_chainId' });
-      netPill.textContent = 'Network: ' + (id||'—');
-      if(id?.toLowerCase()!==CHAIN_ID_HEX){
-        try{ await window.ethereum.request({ method:'wallet_switchEthereumChain', params:[{ chainId: CHAIN_ID_HEX }] }); }catch(e){}
+    /* ---------- HELPERS ---------- */
+    function formatLogPart(x) {
+      try {
+        if (typeof x === "bigint") return x.toString() + "n";
+        if (Array.isArray(x)) return "[" + x.map(formatLogPart).join(", ") + "]";
+        if (x && typeof x === "object") {
+          return JSON.stringify(x, (k, v) => (typeof v === "bigint" ? v.toString() : v), 2);
+        }
+        return String(x);
+      } catch {
+        return String(x);
       }
-      const now = await window.ethereum.request({ method:'eth_chainId' });
-      netPill.textContent = 'Network: ' + (now||'—');
     }
 
-    async function connect(){
-      if(!window.ethereum?.request){ alert('Install MetaMask'); return; }
-      await window.ethereum.request({ method:'eth_requestAccounts' });
-      await ensureSepolia();
-
-      provider = new BrowserProvider(window.ethereum);
-      signer = await provider.getSigner();
-      currentAccount = await signer.getAddress();
-      accEl.textContent = short(currentAccount);
-
-      contract = new Contract(CONTRACT_ADDRESS, ABI, signer);
-      caddrEl.textContent = CONTRACT_ADDRESS;
-
-      try{ ownerAddr = await contract.owner(); cownerEl.textContent = short(ownerAddr); }
-      catch{ ownerAddr = null; cownerEl.textContent = '—'; }
-      isOwnerPill.textContent = 'owner: ' + (ownerAddr && currentAccount && ownerAddr.toLowerCase()===currentAccount.toLowerCase() ? 'yes' : 'no');
-
-      relayer = await createInstance({ ...SepoliaConfig, relayerUrl: RELAYER_URL, gatewayUrl: GATEWAY_URL, network: window.ethereum, debug: true });
-      relayerStateEl.textContent = 'ready' + (IS_HTTPS ? '' : ' (limited)') + (HAS_LOCAL_PROXY ? ' (proxy)' : '');
-      btnConnect.textContent = 'Disconnect';
+    function appendLog(...parts) {
+      const msg = parts.map(formatLogPart).join(" ");
+      console.log("[log]", msg);
     }
 
-    function disconnect(){
-      provider=signer=contract=relayer=null; currentAccount=null;
-      accEl.textContent='—'; btnConnect.textContent='Connect'; relayerStateEl.textContent='not ready';
-      setDecision(''); lastHandleEl.textContent='—'; handleOut.value='';
+    function shortAddress(addr) {
+      if (!addr) return "—";
+      return addr.slice(0, 6) + "…" + addr.slice(-4);
     }
 
-    btnConnect.addEventListener('click', async()=>{ if(signer) disconnect(); else await connect(); });
-    btnCopy.addEventListener('click', async()=>{ if(!handleOut.value) return; await navigator.clipboard.writeText(handleOut.value); btnCopy.textContent='Copied'; setTimeout(()=>btnCopy.textContent='Copy',900); });
-
-    // ===== Helpers for decrypt =====
-    function normalizePublicDecryptResult(out, handleHex){
-      if(Array.isArray(out)){
-        const first = out[0];
-        return typeof first === 'string' ? first : (first?.value ?? null);
+    function normalizeChainId(id) {
+      if (!id) return "";
+      const s = String(id);
+      if (/^\d+$/.test(s)) {
+        return "0x" + BigInt(s).toString(16);
       }
-      if(out && typeof out==='object'){
-        const k = handleHex?.toLowerCase?.();
-        const v = out[handleHex] ?? out[k];
-        return (typeof v==='object' && v!==null && 'value' in v) ? v.value : v;
-      }
-      return null;
+      return s.toLowerCase();
     }
 
-    async function smartDecrypt(handleHex, mode='auto'){
-      if(!relayer || !contract) throw new Error('Connect wallet first');
-      const pair = { handle: String(handleHex), contractAddress: CONTRACT_ADDRESS };
-
-      // 1) public (pairs)
-      if(mode==='auto' || mode==='public'){
-        try{
-          const out = await relayer.publicDecrypt([pair]);
-          const v = normalizePublicDecryptResult(out, String(handleHex));
-          if(v!=null) return BigInt(v)===1n;
-        }catch(e){ if(mode==='public') throw e; }
-
-        // 2) public (handles only)
-        try{
-          const out2 = await relayer.publicDecrypt([String(handleHex)]);
-          const v2 = normalizePublicDecryptResult(out2, String(handleHex));
-          if(v2!=null) return BigInt(v2)===1n;
-        }catch(e){ if(mode==='public') throw e; }
+    async function ensureSepolia() {
+      if (!window.ethereum?.request) return false;
+      let cur = normalizeChainId(
+        await window.ethereum.request({ method: "eth_chainId" }).catch(() => null)
+      );
+      netLabelEl.textContent = cur || "unknown";
+      if (cur === CHAIN_ID_HEX) return true;
+      try {
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: CHAIN_ID_HEX }]
+        });
+      } catch (e) {
+        if (e && e.code === 4902) {
+          await window.ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: CHAIN_ID_HEX,
+              chainName: "Sepolia",
+              nativeCurrency: { name: "Sepolia ETH", symbol: "SEP", decimals: 18 },
+              rpcUrls: ["https://rpc.sepolia.org"],
+              blockExplorerUrls: ["https://sepolia.etherscan.io"]
+            }]
+          });
+          await window.ethereum.request({
+            method: "wallet_switchEthereumChain",
+            params: [{ chainId: CHAIN_ID_HEX }]
+          });
+        } else {
+          throw e;
+        }
       }
-
-      // 3) signed userDecrypt
-      if(mode!=='public'){
-        if(!IS_HTTPS) throw new Error('Open over HTTPS to use signed decrypt');
-        const kp = await generateKeypair();
-        const startTs = Math.floor(Date.now()/1000).toString();
-        const daysValid = '7';
-        const eip = relayer.createEIP712(kp.publicKey, [CONTRACT_ADDRESS], startTs, daysValid);
-        const sig = await signer.signTypedData(eip.domain, { UserDecryptRequestVerification: eip.types.UserDecryptRequestVerification }, eip.message);
-        const out = await relayer.userDecrypt(
-          [pair],
-          kp.privateKey, kp.publicKey, sig.replace('0x',''),
-          [CONTRACT_ADDRESS], await signer.getAddress(), startTs, daysValid
-        );
-        const picked = out[String(handleHex)] ?? out[String(handleHex).toLowerCase()];
-        if(picked==null) throw new Error('userDecrypt returned empty');
-        return BigInt(picked)===1n;
-      }
-
-      throw new Error('Decrypt failed');
+      const after = normalizeChainId(
+        await window.ethereum.request({ method: "eth_chainId" }).catch(() => null)
+      );
+      netLabelEl.textContent = after || "unknown";
+      return after === CHAIN_ID_HEX;
     }
 
-    // === Encrypt & Evaluate (NO auto-decrypt earlier; now we auto-try) ===
-    btnEval.addEventListener('click', async()=>{
-      try{
-        if(!signer || !contract || !relayer) throw new Error('Connect wallet first');
-        const planId = BigInt(planIdEl.value||'0');
-        const kyc = Number(kycEl.value||'0')|0;
-        const tenure = Number(tenureEl.value||'0')|0;
-        const volume = Number(volumeEl.value||'0')|0;
-        if(planId<=0n) throw new Error('Bad planId');
+    function buildValuePicker(out, pairs) {
+      let map = {};
+      const cv = out && out.clearValues;
+      if (Array.isArray(cv) && pairs && pairs.length) {
+        pairs.forEach((p, i) => {
+          const h = String(p.handle || p).toLowerCase();
+          map[h] = cv[i];
+        });
+      }
+      if (!Object.keys(map).length && typeof out?.abiEncodedClearValues === "string") {
+        const hex = out.abiEncodedClearValues.startsWith("0x")
+          ? out.abiEncodedClearValues.slice(2)
+          : out.abiEncodedClearValues;
+        const vals = [];
+        for (let i = 0; i + 64 <= hex.length; i += 64) {
+          vals.push("0x" + hex.slice(i, i + 64));
+        }
+        pairs.forEach((p, i) => {
+          const h = String(p.handle || p).toLowerCase();
+          try {
+            map[h] = BigInt(vals[i] || 0);
+          } catch {
+            map[h] = 0n;
+          }
+        });
+      }
+      if (!Object.keys(map).length && out && typeof out === "object") {
+        map = out;
+      }
+      return (handle) => {
+        if (!handle) return null;
+        const k1 = String(handle);
+        const k2 = k1.toLowerCase();
+        let v = map[k2] ?? map[k1] ?? null;
+        try {
+          if (v == null) return null;
+          if (typeof v === "bigint" || typeof v === "number") return BigInt(v);
+          if (typeof v === "boolean") return v ? 1n : 0n;
+          if (typeof v === "string") {
+            if (v === "true") return 1n;
+            if (v === "false") return 0n;
+            return v.startsWith("0x") ? BigInt(v) : BigInt(v);
+          }
+          return BigInt(v.toString());
+        } catch {
+          return 0n;
+        }
+      };
+    }
 
-        setDecision('encrypting …');
-        const enc = relayer.createEncryptedInput(CONTRACT_ADDRESS, currentAccount);
-        enc.add8(kyc); enc.add16(tenure); enc.add32(volume);
-        const { handles, inputProof } = await enc.encrypt();
+    async function publicDecryptMany(relayer, items) {
+      const pairs = Array.isArray(items) ? items : [items];
+      const isObj = pairs.length && typeof pairs[0] === "object" && "handle" in pairs[0];
+      try {
+        appendLog("publicDecrypt pairs:", pairs);
+        const out = await relayer.publicDecrypt(pairs);
+        appendLog("publicDecrypt result (pairs):", out);
+        return { out, pairs };
+      } catch (e1) {
+        appendLog("publicDecrypt pairs failed, retry with handles:", e1?.message || e1);
+        try {
+          const handlesOnly = isObj ? pairs.map(p => p.handle) : pairs.map(String);
+          const out = await relayer.publicDecrypt(handlesOnly);
+          appendLog("publicDecrypt result (handles):", out);
+          return { out, pairs };
+        } catch (e2) {
+          appendLog("publicDecrypt failed:", e2?.message || e2);
+          throw e1 || e2;
+        }
+      }
+    }
 
-        const tx = await contract.evaluateEligibilityEncrypted(planId, handles[0], handles[1], handles[2], inputProof);
-        await tx.wait();
+    async function userDecryptMany(relayer, signer, pairs) {
+      const kp = await generateKeypair();
+      const startTs = Math.floor(Date.now() / 1000).toString();
+      const daysValid = "7";
 
-        const h = await contract.getMyEligibilityHandle(planId);
-        handleOut.value = h; lastHandleEl.textContent = h;
+      const eip = relayer.createEIP712(kp.publicKey, [CONTRACT_ADDRESS], startTs, daysValid);
+      const sig = await signer.signTypedData(
+        eip.domain,
+        { UserDecryptRequestVerification: eip.types.UserDecryptRequestVerification },
+        eip.message
+      );
 
-        // AUTO decrypt cascade right after evaluation
-        try{
-          const ok = await smartDecrypt(h, 'auto');
-          setDecision('auto decrypt', ok);
-        }catch(e){ setDecision('stored handle — use buttons to decrypt'); }
-      }catch(e){ console.error(e); alert(e?.message||'Failed'); setDecision('error'); }
+      const userAddr = await signer.getAddress();
+      const out = await relayer.userDecrypt(
+        pairs,
+        kp.privateKey,
+        kp.publicKey,
+        sig.replace(/^0x/, ""),
+        [CONTRACT_ADDRESS],
+        userAddr,
+        startTs,
+        daysValid
+      );
+      appendLog("userDecrypt result:", out);
+      return { out, pairs };
+    }
+
+    function updateDecryptTag() {
+      if (!decryptTagEl) return;
+      if (IS_HTTPS) {
+        decryptTagEl.textContent = "private decrypt: HTTPS ✓";
+        decryptTagEl.classList.remove("warn");
+        decryptTagEl.classList.add("ok");
+      } else {
+        decryptTagEl.textContent = "private decrypt: open via HTTPS for full support";
+        decryptTagEl.classList.remove("ok");
+        decryptTagEl.classList.add("warn");
+      }
+    }
+
+    function updateModuleMetaTag(prereqId) {
+      const active = state.activeModuleId;
+      let meta = `module ID: ${active}`;
+      if (prereqId && prereqId !== 0n && prereqId !== 0) {
+        meta += ` • prerequisite: ${prereqId}`;
+      }
+      moduleMetaTagEl.textContent = meta;
+    }
+
+    function computeLocalStatuses() {
+      const done = state.passedModules;
+      const statuses = new Map(); // moduleId -> 'locked'|'ready'|'done'
+      COURSE_MODULES.forEach((m, idx) => {
+        if (done.has(m.id)) {
+          statuses.set(m.id, "done");
+        } else if (idx === 0) {
+          statuses.set(m.id, "ready");
+        } else {
+          const prevId = COURSE_MODULES[idx - 1].id;
+          statuses.set(m.id, done.has(prevId) ? "ready" : "locked");
+        }
+      });
+      return statuses;
+    }
+
+    function renderModuleSidebar() {
+      moduleListEl.innerHTML = "";
+      const statuses = computeLocalStatuses();
+
+      COURSE_MODULES.forEach((mod, idx) => {
+        const li = document.createElement("li");
+        li.className = "module-item";
+        if (mod.id === state.activeModuleId) li.classList.add("active");
+        li.dataset.moduleId = String(mod.id);
+
+        const idxEl = document.createElement("div");
+        idxEl.className = "module-index";
+        idxEl.textContent = String(idx + 1);
+
+        const body = document.createElement("div");
+        body.className = "module-body";
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "module-name";
+        nameEl.textContent = mod.name;
+
+        const descEl = document.createElement("div");
+        descEl.className = "module-desc";
+        descEl.textContent = mod.desc;
+
+        const statusRow = document.createElement("div");
+        statusRow.className = "module-status";
+        const dot = document.createElement("span");
+        dot.className = "status-dot";
+        const st = statuses.get(mod.id) || "locked";
+        if (st === "ready") dot.classList.add("ready");
+        if (st === "locked") dot.classList.add("locked");
+        if (st === "done") dot.classList.add("done");
+        const label = document.createElement("span");
+        label.textContent =
+          st === "done" ? "Completed (locally)" :
+          st === "ready" ? "Ready to attempt" :
+          "Locked until previous module passes";
+
+        statusRow.appendChild(dot);
+        statusRow.appendChild(label);
+
+        body.appendChild(nameEl);
+        body.appendChild(descEl);
+        body.appendChild(statusRow);
+
+        li.appendChild(idxEl);
+        li.appendChild(body);
+
+        li.addEventListener("click", () => setActiveModule(mod.id));
+
+        moduleListEl.appendChild(li);
+      });
+    }
+
+    function renderModuleSelect() {
+      moduleSelectEl.innerHTML = "";
+      COURSE_MODULES.forEach(mod => {
+        const opt = document.createElement("option");
+        opt.value = String(mod.id);
+        opt.textContent = `${mod.id} · ${mod.name}`;
+        if (mod.id === state.activeModuleId) opt.selected = true;
+        moduleSelectEl.appendChild(opt);
+      });
+    }
+
+    function setActiveModule(moduleId) {
+      state.activeModuleId = Number(moduleId);
+      renderModuleSidebar();
+      renderModuleSelect();
+      checkModuleMeta();
+      clearResultDisplay(false);
+      localUnlockNoteEl.textContent = "";
+    }
+
+    function clearResultDisplay(clearHandles = true) {
+      resultScoreEl.textContent = "—";
+      resultScoreEl.classList.remove("positive", "negative");
+      resultPassEl.textContent = "—";
+      resultPassEl.classList.remove("positive", "negative");
+      if (clearHandles) {
+        resultScoreHandleEl.textContent = "Handle: —";
+        resultPassHandleEl.textContent = "Handle: —";
+      }
+    }
+
+    /* ---------- CONNECTION ---------- */
+    connectBtn.addEventListener("click", async () => {
+      if (state.signer) {
+        await disconnectWallet();
+      } else {
+        await connectWallet();
+      }
     });
 
-    // Make public (on-chain)
-    btnMakePublic.addEventListener('click', async()=>{
-      try{
-        if(!signer || !contract) throw new Error('Connect wallet first');
-        const planId = BigInt(planIdEl.value||'0');
-        const tx = await contract.makeMyEligibilityPublic(planId);
-        await tx.wait();
-        const h = await contract.getMyEligibilityHandle(planId);
-        handleOut.value = h; lastHandleEl.textContent = h;
-        setDecision('made public — now try Decrypt (public)');
-      }catch(e){ console.error(e); alert(e?.message||'Failed'); }
-    });
+    async function connectWallet() {
+      try {
+        if (!window.ethereum?.request) {
+          alert("Please install MetaMask or another EIP-1193 wallet.");
+          return;
+        }
+        await ensureSepolia();
 
-    // === Replaced handlers: use smartDecrypt ===
-    btnPublicDecrypt.addEventListener('click', async()=>{
-      try{
-        const planId = BigInt(planIdEl.value||'0');
-        const h = handleOut.value || await contract.getMyEligibilityHandle(planId);
-        if(!h || String(h)==='0x'+'0'.repeat(64)) throw new Error('No decision handle. Evaluate first.');
-        const ok = await smartDecrypt(String(h), 'public');
-        setDecision('public decrypt', ok);
-      }catch(e){ console.error('public decrypt failed:', e); alert(e?.message||'Public decrypt failed'); setDecision('error'); }
-    });
+        const provider = new BrowserProvider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        const signer = await provider.getSigner();
+        const userAddress = await signer.getAddress();
 
-    btnUserDecrypt.addEventListener('click', async()=>{
-      try{
-        const planId = BigInt(planIdEl.value||'0');
-        const h = handleOut.value || await contract.getMyEligibilityHandle(planId);
-        if(!h || String(h)==='0x'+'0'.repeat(64)) throw new Error('No decision handle');
-        const ok = await smartDecrypt(String(h), 'signed');
-        setDecision('signed decrypt', ok);
-      }catch(e){ console.error(e); alert(e?.message||'Failed'); }
-    });
+        const contract = new Contract(CONTRACT_ADDRESS, ABI, signer);
 
-    // === Admin: set encrypted policy ===
-    btnSetPolicy.addEventListener('click', async()=>{
-      try{
-        if(!signer || !contract || !relayer) throw new Error('Connect wallet first');
-        if(!ownerAddr || ownerAddr.toLowerCase()!== (await signer.getAddress()).toLowerCase()) throw new Error('Owner only');
-        const planId = BigInt(pPlanEl.value||'0');
-        const a=Number(pKycEl.value||'0')|0, b=Number(pTenureEl.value||'0')|0, c=Number(pVolEl.value||'0')|0, d=Number(pPassEl.value||'0')|0;
-        if(planId<=0n) throw new Error('Bad planId');
+        appendLog("Creating Relayer instance…");
+        const relayer = await createInstance({
+          ...SepoliaConfig,
+          relayerUrl: RELAYER_URL,
+          gatewayUrl: GATEWAY_URL,
+          network: window.ethereum,
+          debug: true
+        });
 
-        const buf = relayer.createEncryptedInput(CONTRACT_ADDRESS, await signer.getAddress());
-        buf.add8(a); buf.add16(b); buf.add32(c); buf.add8(d);
+        state.provider = provider;
+        state.signer = signer;
+        state.contract = contract;
+        state.relayer = relayer;
+        state.userAddress = userAddress;
+
+        connectBtn.textContent = "Disconnect";
+        connectBtn.classList.remove("btn-primary");
+        accountLabelEl.textContent = shortAddress(userAddress);
+
+        try {
+          state.owner = await contract.owner();
+          appendLog("Owner:", state.owner);
+
+          const meLower = userAddress.toLowerCase();
+          const ownerLower = state.owner.toLowerCase();
+          if (adminOwnerTagEl) {
+            if (meLower === ownerLower) {
+              adminOwnerTagEl.textContent = "role: owner";
+              adminOwnerTagEl.classList.add("ok");
+            } else {
+              adminOwnerTagEl.textContent = "role: viewer";
+            }
+          }
+        } catch {
+          appendLog("Failed to read owner()");
+          if (adminOwnerTagEl) adminOwnerTagEl.textContent = "role: unknown";
+        }
+
+        appendLog("Relayer ready:", RELAYER_URL, GATEWAY_URL);
+        updateDecryptTag();
+
+        await reloadState();
+      } catch (e) {
+        const msg = e?.reason || e?.shortMessage || e?.message || String(e);
+        appendLog("Connect failed:", msg);
+        alert(msg);
+      }
+    }
+
+    async function disconnectWallet() {
+      state.provider = null;
+      state.signer = null;
+      state.contract = null;
+      state.relayer = null;
+      state.userAddress = null;
+      state.owner = null;
+
+      connectBtn.textContent = "Connect wallet";
+      connectBtn.classList.add("btn-primary");
+      accountLabelEl.textContent = "not connected";
+      clearResultDisplay(true);
+      if (adminOwnerTagEl) adminOwnerTagEl.textContent = "role: unknown";
+      appendLog("Disconnected");
+    }
+
+    /* ---------- SUBMIT ATTEMPT ---------- */
+    submitAttemptBtn.addEventListener("click", async () => {
+      try {
+        if (!state.contract || !state.relayer || !state.signer) {
+          throw new Error("Connect wallet first");
+        }
+        submitStatusEl.textContent = "";
+
+        const moduleId = state.activeModuleId;
+        const rawScore = scoreInputEl.value.trim();
+        const score = Number(rawScore);
+        if (!Number.isInteger(score) || score < 0 || score > 65535) {
+          throw new Error("Score must be an integer between 0 and 65535");
+        }
+
+        appendLog("Encrypting score for module", moduleId, ":", score);
+        const buf = state.relayer.createEncryptedInput(CONTRACT_ADDRESS, state.userAddress);
+        buf.add16(score);
         const { handles, inputProof } = await buf.encrypt();
+        appendLog("Encrypted handle:", handles[0]);
 
-        const tx = await contract.setPolicyEncrypted(planId, handles[0], handles[1], handles[2], handles[3], inputProof);
-        await tx.wait(); alert('Policy set ✓');
-      }catch(e){ console.error(e); alert(e?.message||'Failed'); }
+        const tx = await state.contract.submitModuleAttempt(
+          BigInt(moduleId),
+          handles[0],
+          inputProof
+        );
+        submitStatusEl.textContent = "Transaction sent: " + tx.hash.slice(0, 10) + "…";
+        appendLog("submitModuleAttempt tx:", tx.hash);
+
+        await tx.wait();
+        submitStatusEl.textContent = "Attempt submitted ✓";
+        appendLog("submitModuleAttempt confirmed");
+
+        await reloadState();
+      } catch (e) {
+        const msg = e?.reason || e?.shortMessage || e?.message || String(e);
+        submitStatusEl.textContent = msg;
+        appendLog("submitModuleAttempt error:", msg);
+        alert(msg);
+      }
     });
 
-    if(window.ethereum){
-      window.ethereum.on?.('accountsChanged', ()=>location.reload());
-      window.ethereum.on?.('chainChanged', ()=>location.reload());
-      try{ const a = await window.ethereum.request({ method:'eth_accounts' }); if(a && a.length) await connect(); }catch{}
+    /* ---------- PRIVATE DECRYPT ---------- */
+    decryptPrivateBtn.addEventListener("click", async () => {
+      try {
+        if (!state.contract || !state.relayer || !state.signer) {
+          throw new Error("Connect wallet first");
+        }
+        if (!IS_HTTPS) {
+          appendLog("userDecrypt requested on non-HTTPS origin.");
+        }
+
+        const moduleId = state.activeModuleId;
+        appendLog("Fetching my handles for module", moduleId);
+        const r = await state.contract.getMyModuleHandles(BigInt(moduleId));
+        const scoreH = r?.[0];
+        const passH = r?.[1];
+        const decided = !!r?.[2];
+
+        if (!decided || !scoreH || !passH) {
+          clearResultDisplay(true);
+          localUnlockNoteEl.textContent = "No attempt recorded on-chain for this module yet.";
+          return;
+        }
+
+        const pairs = [
+          { handle: scoreH, contractAddress: CONTRACT_ADDRESS },
+          { handle: passH, contractAddress: CONTRACT_ADDRESS }
+        ];
+
+        const { out, pairs: used } = await userDecryptMany(state.relayer, state.signer, pairs);
+        const pick = buildValuePicker(out, used);
+
+        const scoreVal = pick(scoreH);
+        const passVal = pick(passH);
+        const passed = (passVal ?? 0n) !== 0n;
+
+        resultScoreEl.textContent = scoreVal != null ? scoreVal.toString() : "n/a";
+        resultScoreEl.classList.remove("positive", "negative");
+        resultScoreEl.classList.add("positive");
+
+        resultPassEl.textContent = passed ? "passed (true)" : "not passed (false)";
+        resultPassEl.classList.remove("positive", "negative");
+        resultPassEl.classList.add(passed ? "positive" : "negative");
+
+        resultScoreHandleEl.textContent = "Handle: " + String(scoreH);
+        resultPassHandleEl.textContent = "Handle: " + String(passH);
+
+        if (passed) {
+          state.passedModules.add(moduleId);
+          localUnlockNoteEl.textContent =
+            "This module is locally marked as completed. The next step in the path is now marked as ready.";
+        } else {
+          localUnlockNoteEl.textContent =
+            "You can resubmit a higher score for this module at any time.";
+        }
+
+        renderModuleSidebar();
+      } catch (e) {
+        const msg = e?.reason || e?.shortMessage || e?.message || String(e);
+        appendLog("decryptPrivate error:", msg);
+        alert(msg);
+      }
+    });
+
+    /* ---------- ADMIN: CREATE / UPDATE MODULE ---------- */
+    if (adminSetModuleBtn) {
+      adminSetModuleBtn.addEventListener("click", async () => {
+        try {
+          if (!state.contract || !state.relayer || !state.signer) {
+            throw new Error("Connect wallet first");
+          }
+          adminStatusEl.textContent = "";
+
+          const me = state.userAddress || await state.signer.getAddress();
+          if (!state.owner || state.owner.toLowerCase() !== me.toLowerCase()) {
+            throw new Error("Only contract owner can configure modules");
+          }
+
+          const moduleId = Number(adminModuleIdEl.value || "0");
+          const prereqId = Number(adminPrereqIdEl.value || "0");
+          const passingScore = Number(adminPassingScoreEl.value || "0");
+
+          if (!Number.isInteger(moduleId) || moduleId <= 0) {
+            throw new Error("Module ID must be a positive integer");
+          }
+          if (!Number.isInteger(prereqId) || prereqId < 0) {
+            throw new Error("Prerequisite ID must be >= 0");
+          }
+          if (!Number.isInteger(passingScore) || passingScore < 0 || passingScore > 65535) {
+            throw new Error("Passing score must be between 0 and 65535");
+          }
+
+          appendLog("Admin: encrypt passing score for module", moduleId, ":", passingScore);
+          adminStatusEl.textContent = "Encrypting…";
+
+          const buf = state.relayer.createEncryptedInput(CONTRACT_ADDRESS, me);
+          buf.add16(passingScore); // euint16 passing score
+          const { handles, inputProof } = await buf.encrypt();
+          appendLog("Admin: encrypted handle:", handles[0]);
+
+          // Check if module exists
+          let exists = false;
+          try {
+            const meta = await state.contract.getModuleMeta(BigInt(moduleId));
+            exists = !!meta?.[0];
+          } catch (e) {
+            appendLog("getModuleMeta failed (assuming new module):", e?.message || e);
+          }
+
+          let tx;
+          if (!exists) {
+            appendLog("Calling createModule…");
+            tx = await state.contract.createModule(
+              BigInt(moduleId),
+              BigInt(prereqId),
+              handles[0],
+              inputProof
+            );
+          } else {
+            appendLog("Calling updateModule…");
+            tx = await state.contract.updateModule(
+              BigInt(moduleId),
+              BigInt(prereqId),
+              handles[0],
+              inputProof
+            );
+          }
+
+          adminStatusEl.textContent = "Tx sent: " + tx.hash.slice(0, 10) + "…";
+          appendLog("Admin module tx:", tx.hash);
+          await tx.wait();
+
+          adminStatusEl.textContent = exists
+            ? "Module updated ✓"
+            : "Module created ✓";
+
+          await reloadState();
+          renderModuleSidebar();
+          renderModuleSelect();
+        } catch (e) {
+          const msg = e?.reason || e?.shortMessage || e?.message || String(e);
+          adminStatusEl.textContent = msg;
+          appendLog("Admin set module error:", msg);
+          alert(msg);
+        }
+      });
+    }
+
+    /* ---------- RELOAD STATE ---------- */
+    async function reloadState() {
+      if (!state.contract || !state.signer) return;
+      await checkModuleMeta();
+    }
+
+    async function checkModuleMeta() {
+      try {
+        if (!state.contract) return;
+        const moduleId = state.activeModuleId;
+        try {
+          const [exists, prereq] = await state.contract.getModuleMeta(BigInt(moduleId));
+          if (!exists) {
+            moduleMetaTagEl.textContent = `module ID: ${moduleId} • not configured on-chain`;
+          } else {
+            updateModuleMetaTag(prereq);
+          }
+        } catch {
+          moduleMetaTagEl.textContent = `module ID: ${moduleId}`;
+        }
+      } catch (e) {
+        appendLog("getModuleMeta error:", e?.message || e);
+      }
+    }
+
+    /* ---------- INIT UI ---------- */
+    renderModuleSidebar();
+    renderModuleSelect();
+    updateDecryptTag();
+    localUnlockNoteEl.textContent = "";
+
+    moduleSelectEl.addEventListener("change", () => {
+      setActiveModule(Number(moduleSelectEl.value));
+    });
+
+    // auto-connect if already authorized
+    if (window.ethereum) {
+      try {
+        const accounts = await window.ethereum.request({ method: "eth_accounts" });
+        if (accounts && accounts.length) {
+          appendLog("Wallet already authorized, auto-connecting…");
+          await connectWallet();
+        }
+      } catch (e) {
+        appendLog("Auto-connect failed:", e?.message || e);
+      }
+
+      window.ethereum.on?.("accountsChanged", () => {
+        location.reload();
+      });
+      window.ethereum.on?.("chainChanged", () => {
+        location.reload();
+      });
     }
   </script>
 </body>

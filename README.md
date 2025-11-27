@@ -1,352 +1,304 @@
-# Encrypted Player Registry · Zama FHEVM
+# Encrypted Learning Path
 
-A minimal demo dApp that showcases how to build a privacy‑preserving player registry on top of the **Zama FHEVM**.
+**Private module completion on Zama FHEVM + Relayer SDK**
 
-Each player registers with:
+This project is a fully on-chain learning path where both your quiz scores and pass/fail status are **stored and processed in encrypted form** using Zama’s FHEVM. The smart contract evaluates whether you pass a module without ever seeing your cleartext score, and the frontend lets you privately decrypt your own results via the Relayer SDK.
 
-* a **public name** stored in plaintext (for leaderboards / UX), and
-* a **fully homomorphic encrypted age** stored as an `euint8` in the smart contract.
-
-The age is never revealed on-chain in clear form. The player can decrypt their own age off‑chain using the **Relayer SDK 0.2.0** and an EIP‑712 signature.
+> TL;DR – You submit an **encrypted score**, the contract does an **encrypted comparison** against an **encrypted passing threshold**, and only you can decrypt whether you passed.
 
 ---
 
-## Tech stack
+## 🌐 High‑level overview
 
-* **Smart contract**: Solidity `^0.8.24`
+* **4 learning modules** (FHE basics → capstone).
+* For each module, the contract stores:
 
-  * `@fhevm/solidity` (Zama FHE library)
-  * `SepoliaConfig` from Zama FHEVM config
-* **Frontend**: single‑page HTML app
+  * an **encrypted passing score** (`euint16`), and
+  * an optional **prerequisite module** that must be passed first.
+* Learners submit **encrypted scores** for any module.
+* The contract computes **pass/fail under FHE** and stores an **encrypted boolean** flag.
+* The learner privately decrypts the score + pass flag via **`userDecrypt`** in the Relayer SDK.
+* Optionally, the contract can expose a **public certificate flag** for a given module (design already baked into the ABI).
 
-  * `@zama-fhe/relayer-sdk` **0.2.0** (browser build)
-  * `ethers` **v6** (ESM, `BrowserProvider`, `Contract`)
-* **Network**: Sepolia FHEVM (testnet)
-* **Tooling**: Hardhat + hardhat‑deploy (backend), static web server (frontend)
-
-Frontend entry point lives at:
-
-```text
-frontend/public/index.html
-```
+All arithmetic and comparisons in the contract are done on encrypted integers using Zama’s FHEVM types. The cleartext score and thresholds never appear on-chain.
 
 ---
 
-## Main idea
+## 🎯 Scoring & "winning" model
 
-The dApp demonstrates a simple pattern for Zama FHEVM:
+Conceptually, each module is a small “game” you can win by reaching the passing score.
 
-1. The user encrypts sensitive data (age) **in the browser** using the Relayer SDK.
-2. The encrypted value is sent to the smart contract as an `externalEuint8` handle + `proof`.
-3. The contract converts this into an `euint8` and stores it in state.
-4. The user can later:
+1. **Admin configures a module**
 
-   * Inspect the **encrypted age handle** on-chain, and
-   * Use **userDecrypt** with an EIP‑712 signature to recover their age off‑chain.
+   * Admin (contract owner) calls `createModule` / `updateModule` with:
 
-This pattern is reusable for any “profile with private fields” system.
+     * `moduleId` – numeric ID (1–4 in the demo UI).
+     * `prerequisiteModuleId` – 0 or another module ID.
+     * `encPassingScore` – handle for an encrypted `uint16` threshold.
+     * `proof` – encryption proof from the Relayer SDK.
+   * The contract stores the encrypted threshold and prerequisite.
 
----
+2. **Learner submits an attempt**
 
-## Smart contract overview
+   * Frontend creates an **encrypted input buffer** via `relayer.createEncryptedInput`.
+   * It calls `buf.add16(score)` where `score` is the user’s numeric score.
+   * After `buf.encrypt()`, we get:
 
-Contract name: `EncryptedPlayerRegistry`
+     * `handles[0]` – encrypted score handle (FHE ciphertext reference).
+     * `inputProof` – proof that the ciphertext is well‑formed.
+   * Frontend sends a transaction to `submitModuleAttempt(moduleId, handles[0], inputProof)`.
 
-Key properties:
+3. **On‑chain pass/fail computation** (conceptual)
 
-* Uses only official Zama FHE Solidity library:
+   * Contract loads:
 
-  * `import { FHE, euint8, externalEuint8 } from "@fhevm/solidity/lib/FHE.sol";`
-* Extends `SepoliaConfig` for the FHEVM network configuration.
-* Encrypted fields are always stored as `euint8` and **never decrypted on-chain**.
-* Access control over ciphertexts is handled via:
+     * encrypted passing score for `moduleId`.
+     * encrypted score from the attempt.
+   * It performs an **encrypted comparison** under FHE:
 
-  * `FHE.allowThis(ciphertext)`
-  * `FHE.allow(ciphertext, user)`
-  * `FHE.makePubliclyDecryptable(ciphertext)` for opt‑in public auditability.
+     * `passed = (encScore >= encPassingScore)`.
+   * Result is stored as an **encrypted boolean ebool** and associated with `(learner, moduleId)`.
 
-### Storage
+4. **Decrypting the result (who actually "won")**
 
-```solidity
-struct Player {
-    bool exists;   // registration flag
-    string name;   // public display name
-    euint8 age;    // encrypted age
-}
+   * Frontend calls `getMyModuleHandles(moduleId)` which returns:
 
-mapping(address => Player) private _players;
-address public owner;
-```
+     * `scoreHandle` – encrypted score handle.
+     * `passHandle` – encrypted boolean handle.
+     * `decided` – plain `bool` indicating if the module has a recorded result.
+   * If `decided` is true, the frontend calls `userDecrypt` via the Relayer SDK using EIP‑712 signing.
+   * The SDK returns clear values for both handles:
 
-* `name` is stored in the clear.
-* `age` is an encrypted `euint8`.
+     * `score` – your decrypted numeric score.
+     * `pass` – `true` if you **won** (passed), `false` otherwise.
+   * Only the learner’s browser sees these cleartext values.
 
-### Public / player functions
+5. **Local progression (learning path)**
 
-* `registerEncrypted(string name, externalEuint8 ageExt, bytes proof)`
+   * The frontend keeps a local `passedModules` set.
+   * After each decrypt:
 
-  * Encrypt age in the browser using the Relayer SDK.
-  * Call this function with the encrypted handle and proof.
-  * Contract:
-
-    * calls `FHE.fromExternal(ageExt, proof)` → `euint8` ciphertext;
-    * stores it in `_players[msg.sender].age`;
-    * uses `FHE.allowThis` and `FHE.allow(ciphertext, msg.sender)`.
-
-* `registerPlain(string name, uint8 agePlain)`
-
-  * Dev/demo helper.
-  * Converts plaintext `agePlain` into ciphertext using `FHE.asEuint8` on-chain.
-
-* `updateName(string newName)`
-
-  * Updates only the public `name` field.
-
-* `updateAgeEncrypted(externalEuint8 newAgeExt, bytes proof)`
-
-  * Updates only the encrypted age.
-
-* `isRegistered(address player) -> bool`
-
-  * Returns whether a player has a profile.
-
-* `getPlayer(address player) -> (bool exists, string name, bytes32 ageHandle)`
-
-  * Returns profile metadata and the encrypted age handle (`bytes32`).
-  * `ageHandle` can be fed to public decryption or user decryption off-chain.
-
-* `getMyAgeHandle() -> bytes32`
-
-  * Convenience method to fetch the `bytes32` handle for `msg.sender`’s age.
-
-* `makeMyAgePublic()`
-
-  * Calls `FHE.makePubliclyDecryptable(_players[msg.sender].age)`.
-  * Allows anyone to call `publicDecrypt` on the ciphertext.
-
-### Owner/admin functions
-
-* `owner` / `transferOwnership(address newOwner)`
-
-  * Standard ownership pattern.
-
-* `makePlayerAgePublic(address player)`
-
-  * For audits / demos, owner can force a player’s age to be publicly decryptable.
-
-* `clearPlayer(address player)`
-
-  * Logically clears a player profile.
-  * Sets `exists = false`, wipes `name`, and replaces age with `FHE.asEuint8(0)`.
-  * Avoids using `delete` on `euint8` (not supported).
+     * If `pass === true`, module X is marked as completed and module X+1 becomes “ready”.
+     * If `pass === false`, the learner can resubmit a higher score at any time.
 
 ---
 
-## Frontend overview
+## 🧩 Interface walkthrough
 
-The frontend is a single `index.html` with:
+The UI is a single‑page app with three main blocks:
 
-* A **three‑column layout**:
+### 1. **Course modules sidebar**
 
-  * Player onboarding (name + encrypted age).
-  * “My profile” section (view profile, update name/age, decrypt age).
-  * Owner console (mark ages public / clear profiles).
-* A **dark neon UI** designed to be visually distinct from other demos.
-* Uses **Relayer SDK 0.2.0** and **ethers v6** via ESM CDNs.
+Left side panel showing your learning path.
 
-Key flows:
+* Each module displays:
 
-### 1. Connect wallet & Relayer
+  * module number and name,
+  * short description,
+  * a local status:
 
-* Uses `BrowserProvider(window.ethereum)` from ethers v6.
-* Automatically switches to Sepolia (chain id `0xaa36a7`).
-* Initializes the Relayer with:
+    * **Ready to attempt** – first module or previous module locally passed.
+    * **Locked until previous module passes** – waiting on prerequisite.
+    * **Completed (locally)** – you’ve decrypted a passing result for that module.
+* Clicking a module:
 
-```ts
-await initSDK();
-relayer = await createInstance({
-  ...SepoliaConfig,
-  relayerUrl: "https://relayer.testnet.zama.cloud",
-  network: window.ethereum,
-  debug: true,
-});
-```
+  * sets it as **active**,
+  * updates the active module selector in the main panel,
+  * refreshes on‑chain metadata (configured / prerequisite info).
 
-### 2. Encrypted registration
-
-* User enters `name` + `age`.
-* Frontend calls:
-
-```ts
-const input = relayer.createEncryptedInput(CONTRACT_ADDRESS, user);
-input.add8(age);                      // age is uint8
-const { handles, inputProof } = await input.encrypt();
-
-await contract.registerEncrypted(name, handles[0], inputProof);
-```
-
-### 3. Decrypting age (userDecrypt)
-
-* Frontend calls `getMyAgeHandle()`.
-* Generates an ephemeral keypair with `generateKeypair()`.
-* Builds EIP‑712 data via `relayer.createEIP712(...)`.
-* Uses `signer.signTypedData(...)` (EIP‑712) and then:
-
-```ts
-const pairs = [{ handle, contractAddress: CONTRACT_ADDRESS }];
-const result = await relayer.userDecrypt(
-  pairs,
-  kp.privateKey,
-  kp.publicKey,
-  sig.replace("0x", ""),
-  [CONTRACT_ADDRESS],
-  user,
-  startTs,
-  daysValid,
-);
-```
-
-* Displays the decrypted age **only in the UI**, never sending it back on-chain.
+> Note: this sidebar is **purely local state** derived from your decrypted results. The contract only stores encrypted data.
 
 ---
 
-## Project layout
+### 2. **Submit encrypted module attempt**
 
-A minimal layout (simplified):
+This is where learners “play” each module.
+
+Fields & controls:
+
+1. **Active module selector**
+
+   * Dropdown with all modules from the local course map.
+   * Changing it:
+
+     * switches the `moduleId` used in all calls,
+     * refreshes the module metadata badge (ID + prerequisite),
+     * clears the last decrypted result display.
+
+2. **Score input**
+
+   * Numeric field: `0 – 65535` (fits `uint16`).
+   * You type your raw score (e.g. `73`).
+
+3. **Encrypt & submit** button
+
+   * Flow when clicked:
+
+     1. Validate that wallet is connected and score is in range.
+     2. Build an encrypted input buffer for the active module and your address.
+     3. Add the score as `add16(score)`.
+     4. Call `encrypt()` to get `handles[0]` and `inputProof`.
+     5. Send a transaction to `submitModuleAttempt` with `(moduleId, handles[0], proof)`.
+     6. Show the tx hash and “Attempt submitted ✓” once confirmed.
+
+---
+
+### 3. **Inspect your encrypted result**
+
+This block lets the learner privately decrypt their last attempt.
+
+Controls:
+
+* **Decrypt for me (signed)** button
+
+  * When clicked:
+
+    1. Calls `getMyModuleHandles(moduleId)` to fetch `scoreHandle`, `passHandle`, `decided`.
+    2. If `decided` is false, show a hint that no attempt exists.
+    3. If handles exist, build a decryption request with both handles.
+    4. Generate a short‑lived keypair and EIP‑712 payload via the Relayer SDK.
+    5. Ask the wallet to `signTypedData` for this request.
+    6. Call `userDecrypt` with the signed payload.
+
+Display:
+
+* **Last decrypted score**
+
+  * Shows your numeric score in plaintext.
+  * Always rendered from the `userDecrypt` result (never from on‑chain data).
+
+* **Last decrypted pass flag**
+
+  * Shows `passed (true)` or `not passed (false)`.
+  * Colored green/red for quick visual feedback.
+
+* **Local unlocking note**
+
+  * If passed, explains that the next module is now flagged as “ready” in the sidebar.
+  * If not passed, reminds you that you can resubmit a higher score.
+
+> All decryption happens via the Relayer SDK. The contract never sees the cleartext scores or pass flags.
+
+---
+
+### 4. **Admin · Configure modules**
+
+Owner‑only block for defining the learning path.
+
+Fields:
+
+* **Module ID** – which module you’re configuring.
+* **Prerequisite module ID** – 0 if none, or the ID of a previous module.
+* **Passing score** – numeric threshold (`uint16`) the learner must reach or exceed.
+
+Flow:
+
+1. Admin connects with the owner wallet.
+2. The app checks `owner()` and updates the role badge (`role: owner` / `role: viewer`).
+3. Admin fills in module parameters and clicks **Encrypt & create / update**.
+4. Frontend encrypts the passing score with `add16(passingScore)` and sends it to the contract using either:
+
+   * `createModule` (first time), or
+   * `updateModule` (module already exists).
+5. Once the tx is confirmed, the module metadata is reloaded.
+
+If a non‑owner tries to use this section, the frontend rejects the action with a clear error.
+
+---
+
+## 🛠️ Project structure
+
+A typical layout for this project looks like this:
 
 ```text
 .
 ├── contracts/
-│   └── EncryptedPlayerRegistry.sol
+│   └── EncryptedCourseProgress.sol   # FHEVM smart contract: modules, attempts, pass flags
 ├── frontend/
-│   └── public/
-│       └── index.html   # the SPA described above
-├── deploy/
-│   └── universal-deploy.ts
-├── hardhat.config.ts
-├── package.json
-└── README.md
+│   ├── index.html                    # The single‑page app (this file)
+│   └── assets/                       # Optional images / CSS / JS bundles
+├── scripts/
+│   ├── deploy.ts / deploy.js         # Contract deployment scripts (Hardhat/Foundry)
+│   └── helpers.ts                    # Local utilities for testing
+├── README.md                         # You are here
+└── package.json / hardhat.config.*   # Tooling configuration
 ```
+
+You can adapt the structure to your stack (Hardhat, Foundry, Vite, pure HTML, etc.) as long as:
+
+* The **frontend** knows the deployed `CONTRACT_ADDRESS` on Sepolia.
+* The **Relayer SDK** is initialized with the correct `RELAYER_URL` and `GATEWAY_URL`.
+* The **contract** is compiled against Zama’s FHEVM and deployed to a compatible network.
 
 ---
 
-## Installation & setup
+## 🚀 Getting started
 
-### 1. Clone & install dependencies
+1. **Clone & install**
 
 ```bash
-git clone &lt;this-repo-url&gt;
-cd &lt;this-repo-folder&gt;
-
-# Install backend deps (Hardhat, hardhat-deploy, etc.)
+git clone <your-repo-url>
+cd <your-repo-folder>
+# install deps if you have a bundler / toolchain
 npm install
 ```
 
-If the frontend uses its own `package.json` inside `frontend/`, also run:
+2. **Configure environment**
+
+* Set the deployed `EncryptedCourseProgress` contract address in the frontend (`CONTRACT_ADDRESS`).
+* Make sure `CHAIN_ID_HEX` matches the target FHEVM (e.g. Sepolia‑compatible testnet).
+* Update `RELAYER_URL` and `GATEWAY_URL` if you’re using a local proxy.
+
+3. **Run frontend**
+
+If using a dev server (e.g. Vite):
 
 ```bash
-cd frontend
-npm install
-cd ..
+npm run dev
 ```
 
-### 2. Environment variables (Hardhat)
+Or simply open `frontend/index.html` (or the built bundle) in a browser with MetaMask installed.
 
-In the project root, create a `.env` file (or update an existing one):
+4. **Deploy contract (optional)**
 
-```bash
-SEPOLIA_RPC_URL=https://&lt;your-sepolia-rpc&gt;
-PRIVATE_KEY=0x&lt;your_deployer_private_key&gt;
+If you want your own deployment:
 
-# Optional for universal-deploy
-CONTRACT_NAME=EncryptedPlayerRegistry
-CONSTRUCTOR_ARGS='[]'
-```
-
-> **Note:** never commit real private keys to Git. Use environment variables or a secure secret manager.
-
-### 3. Compile & deploy the contract
-
-```bash
-npx hardhat clean
-npx hardhat compile
-npx hardhat deploy --network sepolia
-```
-
-If you use the provided `universal-deploy.ts` script, it will pick up `CONTRACT_NAME` and `CONSTRUCTOR_ARGS` automatically.
-
-Make sure the deployed address matches the one used by the frontend (`CONTRACT_ADDRESS` constant in `index.html`).
+* Compile and deploy `EncryptedCourseProgress.sol` to Sepolia/FHEVM.
+* Fund the owner wallet with test ETH.
+* Update the frontend `CONTRACT_ADDRESS` constant.
 
 ---
 
-## Running the frontend
+## 🔐 FHE & privacy guarantees
 
-Since the frontend is a static HTML SPA using WASM and `Cross-Origin-Opener-Policy`, you should serve it via a local HTTP server (not via `file://`).
+* **Scores are encrypted client‑side** before leaving the browser.
+* **Passing thresholds are encrypted** by the admin and written once to the contract.
+* The contract uses Zama FHEVM types to compute pass/fail **without ever seeing scores in the clear**.
+* Learners decrypt their own results via **`userDecrypt` + EIP‑712 signing**.
+* No one (including the contract owner) can see:
 
-From the project root:
-
-```bash
-cd frontend/public
-
-# Simple option: use serve (no config needed)
-npx serve .
-
-# or, if you prefer http-server
-# npx http-server .
-```
-
-Then open the printed URL in your browser (e.g. [http://localhost:3000](http://localhost:3000) or [http://127.0.0.1:8080](http://127.0.0.1:8080)).
-
-Requirements:
-
-* Browser with EIP‑1193 wallet (MetaMask, Rabby…) connected to **Sepolia**.
-* Zama FHEVM RPC configured in your wallet / Hardhat.
+  * your raw score, or
+  * whether you passed,
+    unless you choose to share it or expose a public certificate in a future extension.
 
 ---
 
-## How to use the dApp
+## 🧪 Ideas & extensions
 
-1. **Connect wallet**
+Some natural next steps for this project:
 
-   * Click **“Connect wallet”** in the header.
-   * Approve network switch to Sepolia if prompted.
-
-2. **Register as a player**
-
-   * In **“Player onboarding”** panel:
-
-     * Enter a public display name.
-     * Enter your age (0–255).
-     * Click **“Encrypt & register”**.
-   * Wait for the transaction to confirm.
-
-3. **Inspect your profile**
-
-   * In **“My profile”** panel, click **“Load my profile”**.
-   * You will see:
-
-     * Your name, and
-     * Your encrypted age handle (`bytes32`).
-
-4. **Decrypt your age**
-
-   * Click **“Private decrypt via Relayer”**.
-   * Sign the EIP‑712 message in your wallet.
-   * The decrypted age will appear as a pill in the UI, visible only in your browser.
-
-5. **Owner tools (optional)**
-
-   * If connected as `owner`:
-
-     * Use **“Make age public”** for a target address to enable public decryption.
-     * Use **“Clear profile”** to logically clear a user profile.
+* **Public completion certificates** – use `enablePublicCertificate` and `getModulePassHandlePublic` so third parties can verify that a given address passed a module, while the score itself stays encrypted.
+* **More modules & branching paths** – trees of prerequisites instead of a simple linear path.
+* **Badges / achievements** – encrypted stats on retry counts, completion time, etc.
+* **Integration with real course content** – connect this scoring contract to an LMS / quiz engine.
 
 ---
 
+## 🙏 Acknowledgements
 
+Built for the Zama FHEVM ecosystem and inspired by other Zama hackathon projects demonstrating private yet verifiable on‑chain logic.
 
----
+* [Zama](https://zama.ai) – FHEVM and tooling
+* Zama Relayer SDK – `userDecrypt` / `publicDecrypt` flows
 
-## License
-
-MIT — feel free to fork, adapt and extend for your own Zama FHEVM demos.
+Feel free to fork, tweak, and extend this learning path for your own courses or FHE experiments.
